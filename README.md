@@ -10,7 +10,7 @@ Enkel tv-guide med store knapper og tydelig tekst. Mørk bakgrunn, skriften Atki
 
 Øverst finnes en meny med **På tv nå**, **Hele dagen**, **Norsk fotball** og **Engelsk fotball**. Fotballsidene viser kampene de neste tre dagene, med pågående kamp markert.
 
-Det finnes ingen automatisk kilde for kampene ennå. Legg dem inn i `data/manual/football.json`. `tools/fetch_guide.py` lager `data/football.json` av filen:
+Eliteserien ligger i `data/manual/football.json`, hentet fra terminlisten på eliteserien.no. Premier League hentes fra football-data.org (gratis) når hemmeligheten `FOOTBALL_DATA_TOKEN` er satt i GitHub under Settings → Secrets and variables → Actions. Andre kamper legges inn i `data/manual/football.json`. `tools/fetch_guide.py` lager `data/football.json` av filen:
 
 ```json
 {"leagues": [

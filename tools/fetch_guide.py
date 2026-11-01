@@ -5,7 +5,7 @@ NRK hentes fra NRKs åpne program-API. TV 2, TVNorge og TV3 hentes fra
 tvguide.vg.no, med data/manual/<id>.json som overstyring (se README.md). Med --demo fylles kanaler uten data
 med eksempelprogram, bare for forhåndsvisning.
 """
-import json, re, sys, time, urllib.request
+import json, os, re, sys, time, urllib.request
 import datetime as dt
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -122,16 +122,42 @@ def demo(cid):
 FOOTBALL_LEAGUES = {"no": "Eliteserien", "en": "Premier League"}
 
 
+def fetch_premier_league():
+    """Premier League fra football-data.org (gratisnivå). Krever hemmeligheten FOOTBALL_DATA_TOKEN."""
+    token = os.environ.get("FOOTBALL_DATA_TOKEN")
+    if not token:
+        return []
+    today = dt.datetime.now(OSLO).date()
+    url = f"https://api.football-data.org/v4/competitions/PL/matches?dateFrom={today.isoformat()}&dateTo={(today + dt.timedelta(days=7)).isoformat()}"
+    req = urllib.request.Request(url, headers={"X-Auth-Token": token, "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.load(r)
+    out = []
+    for m in data.get("matches", []):
+        start = dt.datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00"))
+        home = m["homeTeam"].get("shortName") or m["homeTeam"]["name"]
+        away = m["awayTeam"].get("shortName") or m["awayTeam"]["name"]
+        out.append([int(start.timestamp()), int((start + dt.timedelta(hours=2)).timestamp()), f"{home} – {away}", ""])
+    return out
+
+
 def write_football():
-    """Skriver data/football.json fra data/manual/football.json (kampene legges inn for hånd, se README.md)."""
+    """Skriver data/football.json fra data/manual/football.json (kampene legges inn for hånd, se README.md)
+    og henter Premier League fra football-data.org når hemmeligheten FOOTBALL_DATA_TOKEN er satt."""
     path = ROOT / "data" / "manual" / "football.json"
     leagues = []
     if path.exists():
         for lg in json.loads(path.read_text()).get("leagues", []):
             matches = [[int(dt.datetime.fromisoformat(s).timestamp()), int(dt.datetime.fromisoformat(e).timestamp()), t, ch]
                        for s, e, t, ch in lg.get("matches", [])]
-            matches.sort(key=lambda m: m[0])
             leagues.append({"id": lg["id"], "name": lg.get("name") or FOOTBALL_LEAGUES.get(lg["id"], ""), "matches": matches})
+    for lg in leagues:
+        if lg["id"] == "en":
+            try:
+                lg["matches"] += fetch_premier_league()
+            except Exception as exc:  # feil i API skal ikke stoppe resten
+                print(f"Feil for Premier League: {exc}", file=sys.stderr)
+        lg["matches"].sort(key=lambda m: m[0])
     out = ROOT / "data" / "football.json"
     out.write_text(json.dumps({"updated": int(time.time()), "leagues": leagues}, ensure_ascii=False, separators=(",", ":")))
     print(f"Fotball: {sum(len(lg['matches']) for lg in leagues)} kamper. Skrev {out}")

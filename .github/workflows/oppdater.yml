@@ -13,6 +13,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/fetch_guide.py
+        env:
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
       - run: |
           git config user.name "tvguide-bot"
           git config user.email "bot@users.noreply.github.com"
