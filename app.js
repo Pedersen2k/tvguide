@@ -127,23 +127,42 @@
       return '<button type="button" data-kan="' + c.id + '" aria-pressed="' + on + '" style="--c:' + c.color + '">' + esc(c.name) + '</button>';
     }).join('');
     var from = osloAt(t + dayChoice * 86400, 0, 0), to = osloAt(t + (dayChoice + 1) * 86400, 0, 0);
-    var chips = [[-1, 'I går'], [0, 'I dag'], [1, 'I morgen']].map(function (d) {
-      return '<button type="button" data-day="' + d[0] + '" aria-pressed="' + (d[0] === dayChoice) + '">' + d[1] + '</button>';
-    }).join('');
+    var chips = dayChips();
     var sections = shown.map(function (c) {
-      var list = c.programs.filter(function (p) { return p[0] >= from && p[0] < to; });
-      var items = list.length ? list.map(function (p) {
-        var on = dayChoice === 0 && p[0] <= t && t < p[1];
-        return '<div class="ev' + (on ? ' on' : '') + '"><b>' + hhmm(p[0]) + '</b><span>' + esc(p[2]) +
-          (on ? '<small>Går nå</small>' : '') + '</span></div>';
-      }).join('') : '<div class="ev one"><span>Ingen programmer lagt inn for denne dagen.</span></div>';
-      return '<div class="head chan" style="--c:' + c.color + '">' + esc(c.name) + '</div><div class="eve">' + items + '</div>';
+      return '<a class="head chan" style="--c:' + c.color + '" href="#dag-' + c.id + '">' + esc(c.name) + ' ›</a>' +
+        '<div class="eve">' + dayItems(c, t) + '</div>';
     }).join('');
     return topbar(t) + '<div class="head">Hele dagen</div>' +
-      '<div class="chips chips3" role="group" aria-label="Velg dag">' + chips + '</div>' +
+      '<div class="chips chips2" role="group" aria-label="Velg dag">' + chips + '</div>' +
       '<div class="tabs kanaler" role="group" aria-label="Velg kanaler">' + kanaler + '</div>' +
       '<p class="note">' + esc(dateText(t + dayChoice * 86400)) + '</p>' +
       (shown.length ? sections : '<div class="ev one"><span>Velg minst én kanal over.</span></div>') + demoNote();
+  }
+
+  // Dagvalg: i dag og i morgen (programmene finnes ikke for flere dager).
+  function dayChips() {
+    return [[0, 'I dag'], [1, 'I morgen']].map(function (d) {
+      return '<button type="button" data-day="' + d[0] + '" aria-pressed="' + (d[0] === dayChoice) + '">' + d[1] + '</button>';
+    }).join('');
+  }
+  function dayItems(c, t) {
+    var from = osloAt(t + dayChoice * 86400, 0, 0), to = osloAt(t + (dayChoice + 1) * 86400, 0, 0);
+    var list = c.programs.filter(function (p) { return p[0] >= from && p[0] < to; });
+    if (!list.length) return '<div class="ev one"><span>Ingen programmer lagt inn for denne dagen.</span></div>';
+    return list.map(function (p) {
+      var on = dayChoice === 0 && p[0] <= t && t < p[1];
+      return '<div class="ev' + (on ? ' on' : '') + '"><b>' + hhmm(p[0]) + '</b><span>' + esc(p[2]) +
+        (on ? '<small>Går nå</small>' : '') + '</span></div>';
+    }).join('');
+  }
+  // Hele dagen for én kanal.
+  function viewDayChannel(t, id) {
+    var ch = findChannel(id);
+    return '<a class="back" href="#dag" role="button">‹ Alle kanaler</a>' + topbar(t) +
+      '<div class="head chan" style="--c:' + ch.color + '">' + esc(ch.name) + '</div>' +
+      '<div class="chips chips2" role="group" aria-label="Velg dag">' + dayChips() + '</div>' +
+      '<p class="note">' + esc(dateText(t + dayChoice * 86400)) + '</p>' +
+      '<div class="eve">' + dayItems(ch, t) + '</div>' + demoNote();
   }
 
   /* ---------- fotball ---------- */
@@ -187,7 +206,7 @@
 
   /* ---------- ruting og tegning ---------- */
   function setMenu(h) {
-    var section = h === 'fotball-no' || h === 'fotball-en' || h === 'dag' ? h : 'hjem';
+    var section = h === 'fotball-no' || h === 'fotball-en' ? h : (h === 'dag' || h.indexOf('dag-') === 0) ? 'dag' : 'hjem';
     document.querySelectorAll('#menu a').forEach(function (a) {
       if (a.dataset.nav === section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -202,6 +221,7 @@
     if (h === 'tid') html = viewTime(t);
     else if (h.indexOf('kanal-') === 0) html = viewChannel(t, h.slice(6));
     else if (h === 'dag') html = viewDay(t);
+    else if (h.indexOf('dag-') === 0) html = viewDayChannel(t, h.slice(4));
     else if (h === 'fotball-no' || h === 'fotball-en') html = viewFootball(t, h.slice(8));
     else html = viewHome(t);
     setMenu(h);

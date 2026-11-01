@@ -61,6 +61,8 @@ button:focus-visible, a:focus-visible { outline: 4px solid #ffb703; outline-offs
 .menu { max-width: 36rem; margin: 0 auto; padding-top: .8rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .45rem; }
 .head.chan { color: var(--c); margin-top: 1.2rem; }
 .chips3 { grid-template-columns: repeat(3, 1fr); }
+.chips2 { grid-template-columns: repeat(2, 1fr); }
+a.head.chan { display: block; }
 .kanaler { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
 .kanaler button { font-size: .95rem; min-height: 2.8rem; }
 .kanaler button[aria-pressed="false"] { opacity: .4; }
