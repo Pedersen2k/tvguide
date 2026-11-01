@@ -63,6 +63,9 @@ button:focus-visible, a:focus-visible { outline: 4px solid #ffb703; outline-offs
 .chips3 { grid-template-columns: repeat(3, 1fr); }
 .chips2 { grid-template-columns: repeat(2, 1fr); }
 a.head.chan { display: block; }
+.kanedit { width: 100%; min-height: 2.8rem; margin: .2rem 0 .4rem; background: transparent; border: .12rem solid #8da2c4; border-radius: .8rem; font-weight: 700; font-size: .95rem; }
+.kanedit[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+.kanaler a { display: flex; align-items: center; justify-content: center; min-height: 2.8rem; padding: .3rem; border-radius: .8rem; background: var(--c); color: #0e1a2b; font-weight: 700; font-size: .95rem; text-align: center; }
 .kanaler { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
 .kanaler button { font-size: .95rem; min-height: 2.8rem; }
 .kanaler button[aria-pressed="false"] { opacity: .4; }

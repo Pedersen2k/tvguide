@@ -6,7 +6,8 @@
   var football = window.FOOTBALL || null;
   var lastKey = '';
   var slotChoice = null;
-  var dayChoice = 0; // -1 = i går, 0 = i dag, 1 = i morgen
+  var dayChoice = 0; // 0 = i dag, 1 = i morgen
+  var kanEdit = false; // valgmodus for kanaler under Hele dagen
 
   /* ---------- tid ---------- */
   function nowSec() { return Math.floor(Date.now() / 1000); }
@@ -122,8 +123,10 @@
   function viewDay(t) {
     var sel = chanSel();
     var shown = guide.channels.filter(function (c) { return !sel || sel.indexOf(c.id) >= 0; });
+    // Vanlig visning: et klikk på kanalen åpner hele dagen for den. Valgmodus: knappene slår kanaler av og på.
     var kanaler = guide.channels.map(function (c) {
       var on = !sel || sel.indexOf(c.id) >= 0;
+      if (!kanEdit) return '<a href="#dag-' + c.id + '" style="--c:' + c.color + '">' + esc(c.name) + '</a>';
       return '<button type="button" data-kan="' + c.id + '" aria-pressed="' + on + '" style="--c:' + c.color + '">' + esc(c.name) + '</button>';
     }).join('');
     var from = osloAt(t + dayChoice * 86400, 0, 0), to = osloAt(t + (dayChoice + 1) * 86400, 0, 0);
@@ -134,7 +137,8 @@
     }).join('');
     return topbar(t) + '<div class="head">Hele dagen</div>' +
       '<div class="chips chips2" role="group" aria-label="Velg dag">' + chips + '</div>' +
-      '<div class="tabs kanaler" role="group" aria-label="Velg kanaler">' + kanaler + '</div>' +
+      '<button type="button" class="kanedit" data-kanedit aria-pressed="' + kanEdit + '">' + (kanEdit ? 'Ferdig med å velge' : 'Velg kanaler') + '</button>' +
+      '<div class="tabs kanaler" role="group" aria-label="Kanaler">' + kanaler + '</div>' +
       '<p class="note">' + esc(dateText(t + dayChoice * 86400)) + '</p>' +
       (shown.length ? sections : '<div class="ev one"><span>Velg minst én kanal over.</span></div>') + demoNote();
   }
@@ -232,6 +236,7 @@
     if (e.target.id === 'favLag') { setFav(e.target.dataset.lid, e.target.value); render(true); }
   });
   app.addEventListener('click', function (e) {
+    if (e.target.closest('[data-kanedit]')) { kanEdit = !kanEdit; render(true); return; }
     var kan = e.target.closest('[data-kan]');
     if (kan) {
       var sel = chanSel() || guide.channels.map(function (c) { return c.id; });
