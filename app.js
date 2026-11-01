@@ -170,30 +170,17 @@
   }
 
   /* ---------- fotball ---------- */
-  // Kamper de neste tre dagene for én liga. Pågående kamp markeres.
-  // Lagene i en liga, hentet fra kampene («Hjemmelag – Bortelag»).
-  function teamsOf(lg) {
-    var seen = {};
-    lg.matches.forEach(function (m) { m[2].split(' – ').forEach(function (n) { seen[n.trim()] = true; }); });
-    return Object.keys(seen).sort(function (a, b) { return a.localeCompare(b, 'nb'); });
-  }
-  function getFav(lid) {
-    try { return localStorage.getItem('tvguide-fav-' + lid) || ''; } catch (e) { return ''; }
-  }
-  function setFav(lid, name) {
-    try { if (name) localStorage.setItem('tvguide-fav-' + lid, name); else localStorage.removeItem('tvguide-fav-' + lid); } catch (e) {}
-  }
+  // Faste favorittlag per liga. Viser bare kampene deres de neste tre dagene.
+  var FAVORITT = { no: 'Aalesund', en: 'Liverpool' };
   function viewFootball(t, lid) {
     var lg = football && football.leagues ? football.leagues.filter(function (l) { return l.id === lid; })[0] : null;
     var title = lid === 'en' ? 'Engelsk fotball' : 'Norsk fotball';
-    var fav = lg ? getFav(lid) : '';
+    var fav = FAVORITT[lid] || '';
     var list = lg ? lg.matches.filter(function (m) {
-      return m[1] > t && m[0] < t + 3 * 86400 && (!fav || m[2].split(' – ').indexOf(fav) >= 0);
+      return m[1] > t && m[0] < t + 3 * 86400 && m[2].split(' – ').indexOf(fav) >= 0;
     }) : [];
-    var pick = lg ? '<label class="pick"><span>Mitt lag</span><select id="favLag" data-lid="' + lid + '"><option value="">Alle kamper</option>' +
-      teamsOf(lg).map(function (n) { return '<option value="' + esc(n) + '"' + (n === fav ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
-      '</select></label>' : '';
-    var empty = !lg ? 'Kampprogrammet er ikke lagt inn ennå.' : fav ? 'Ingen kamper for ' + fav + ' de neste tre dagene.' : 'Ingen kamper de neste tre dagene.';
+    var pick = fav ? '<p class="note">Viser kamper for ' + esc(fav) + '.</p>' : '';
+    var empty = !lg ? 'Kampprogrammet er ikke lagt inn ennå.' : 'Ingen kamper for ' + fav + ' de neste tre dagene.';
     var body = '<div class="ev one"><span>' + empty + '</span></div>';
     if (list.length) {
       var day = '';
@@ -232,9 +219,6 @@
     app.innerHTML = html;
   }
 
-  app.addEventListener('change', function (e) {
-    if (e.target.id === 'favLag') { setFav(e.target.dataset.lid, e.target.value); render(true); }
-  });
   app.addEventListener('click', function (e) {
     if (e.target.closest('[data-kanedit]')) { kanEdit = !kanEdit; render(true); return; }
     var kan = e.target.closest('[data-kan]');
