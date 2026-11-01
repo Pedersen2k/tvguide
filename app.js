@@ -3,6 +3,7 @@
   var TZ = 'Europe/Oslo';
   var app = document.getElementById('app');
   var guide = window.GUIDE || null;
+  var football = window.FOOTBALL || null;
   var lastKey = '';
   var slotChoice = null;
 
@@ -113,17 +114,45 @@
       '<div class="head">I kveld på ' + esc(ch.name) + '</div><div class="eve">' + body + '</div>' + demoNote();
   }
 
+  /* ---------- fotball ---------- */
+  // Kamper de neste tre dagene for én liga. Pågående kamp markeres.
+  function viewFootball(t, lid) {
+    var lg = football && football.leagues ? football.leagues.filter(function (l) { return l.id === lid; })[0] : null;
+    var title = lid === 'en' ? 'Engelsk fotball' : 'Norsk fotball';
+    var list = lg ? lg.matches.filter(function (m) { return m[1] > t && m[0] < t + 3 * 86400; }) : [];
+    var body = '<div class="ev"><span>' + (lg ? 'Ingen kamper de neste tre dagene.' : 'Kampprogrammet er ikke lagt inn ennå.') + '</span></div>';
+    if (list.length) {
+      var day = '';
+      body = list.map(function (m) {
+        var live = m[0] <= t && t < m[1];
+        var head = dateText(m[0]) !== day ? (day = dateText(m[0]), '<div class="day">' + esc(day) + '</div>') : '';
+        return head + '<div class="ev' + (live ? ' on' : '') + '"><b>' + hhmm(m[0]) + '</b><span>' + esc(m[2]) +
+          '<small>' + (live ? 'Pågår nå · ' : '') + esc(m[3] || '') + '</small></span></div>';
+      }).join('');
+    }
+    return topbar(t) + '<div class="head">' + esc(title) + (lg && lg.name ? ' · ' + esc(lg.name) : '') + '</div>' +
+      '<div class="eve">' + body + '</div>';
+  }
+
   /* ---------- ruting og tegning ---------- */
+  function setMenu(h) {
+    var section = h === 'fotball-no' || h === 'fotball-en' ? h : 'hjem';
+    document.querySelectorAll('#menu a').forEach(function (a) {
+      if (a.dataset.nav === section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
   function render(force) {
     if (!guide) return;
     var t = nowSec(), h = location.hash.replace('#', '') || 'hjem';
-    var key = h + '|' + hhmm(t) + '|' + slotChoice + '|' + guide.updated;
+    var key = h + '|' + hhmm(t) + '|' + slotChoice + '|' + guide.updated + '|' + (football ? football.updated : 0);
     if (!force && key === lastKey) return;
     lastKey = key;
     var html;
     if (h === 'tid') html = viewTime(t);
     else if (h.indexOf('kanal-') === 0) html = viewChannel(t, h.slice(6));
+    else if (h === 'fotball-no' || h === 'fotball-en') html = viewFootball(t, h.slice(8));
     else html = viewHome(t, h === 'bytt');
+    setMenu(h);
     app.innerHTML = html;
   }
 
@@ -149,11 +178,19 @@
   });
 
   /* ---------- last data ---------- */
+  function loadFootball() {
+    if (window.FOOTBALL) { football = window.FOOTBALL; return Promise.resolve(); }
+    return fetch('data/football.json?v=' + Math.floor(Date.now() / 600000), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (f) { football = f; })
+      .catch(function () { /* fotball er valgfritt: TV-guiden vises uansett */ });
+  }
   function load() {
-    if (window.GUIDE) { guide = window.GUIDE; render(true); return; }
+    if (window.GUIDE) { guide = window.GUIDE; loadFootball().then(function () { render(true); }); return; }
     fetch('data/guide.json?v=' + Math.floor(Date.now() / 600000), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (g) { guide = g; render(true); })
+      .then(function (g) { guide = g; return loadFootball(); })
+      .then(function () { render(true); })
       .catch(function () {
         if (!guide) app.innerHTML = '<div class="top"><div class="clock">Tv-guide</div></div><p>Fikk ikke hentet programmene. Sjekk nettforbindelsen og prøv igjen om litt.</p>';
       });

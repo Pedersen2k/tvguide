@@ -16,6 +16,6 @@ jobs:
       - run: |
           git config user.name "tvguide-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/guide.json
+          git add data/guide.json data/football.json
           git diff --cached --quiet || git commit -m "Oppdater programoversikt"
           git push

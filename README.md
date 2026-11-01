@@ -6,6 +6,21 @@ Enkel tv-guide med store knapper og tydelig tekst. Mørk bakgrunn, skriften Atki
 - **Se alt i kveld:** velg Nå, 19.00, 20.00, 21.00, 22.00 eller 23.00.
 - **Trykk på en kanal:** hele kvelden for den kanalen, med programmet kl. 20.00 markert i gult.
 
+## Fotball
+
+Øverst finnes en meny med **Tv-guide**, **Norsk fotball** og **Engelsk fotball**. Fotballsidene viser kampene de neste tre dagene, med pågående kamp markert.
+
+Det finnes ingen automatisk kilde for kampene ennå. Legg dem inn i `data/manual/football.json`. `tools/fetch_guide.py` lager `data/football.json` av filen:
+
+```json
+{"leagues": [
+  {"id": "no", "name": "Eliteserien", "matches": [
+    ["2026-11-01T18:00:00+01:00", "2026-11-01T19:50:00+01:00", "Brann – Rosenborg", "TV 2"]
+  ]},
+  {"id": "en", "name": "Premier League", "matches": []}
+]}
+```
+
 ## Kjøre lokalt
 
 ```bash

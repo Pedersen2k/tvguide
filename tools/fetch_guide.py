@@ -119,6 +119,24 @@ def demo(cid):
     return out
 
 
+FOOTBALL_LEAGUES = {"no": "Eliteserien", "en": "Premier League"}
+
+
+def write_football():
+    """Skriver data/football.json fra data/manual/football.json (kampene legges inn for hånd, se README.md)."""
+    path = ROOT / "data" / "manual" / "football.json"
+    leagues = []
+    if path.exists():
+        for lg in json.loads(path.read_text()).get("leagues", []):
+            matches = [[int(dt.datetime.fromisoformat(s).timestamp()), int(dt.datetime.fromisoformat(e).timestamp()), t, ch]
+                       for s, e, t, ch in lg.get("matches", [])]
+            matches.sort(key=lambda m: m[0])
+            leagues.append({"id": lg["id"], "name": lg.get("name") or FOOTBALL_LEAGUES.get(lg["id"], ""), "matches": matches})
+    out = ROOT / "data" / "football.json"
+    out.write_text(json.dumps({"updated": int(time.time()), "leagues": leagues}, ensure_ascii=False, separators=(",", ":")))
+    print(f"Fotball: {sum(len(lg['matches']) for lg in leagues)} kamper. Skrev {out}")
+
+
 def main():
     use_demo = "--demo" in sys.argv
     channels = []
@@ -141,6 +159,7 @@ def main():
     out = ROOT / "data" / "guide.json"
     out.write_text(json.dumps({"updated": int(time.time()), "channels": channels}, ensure_ascii=False, separators=(",", ":")))
     print("Skrev", out)
+    write_football()
 
 
 if __name__ == "__main__":
