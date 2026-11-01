@@ -1,6 +1,6 @@
 {
-  "name": "Tv-guide",
-  "short_name": "Tv-guide",
+  "name": "På tv nå",
+  "short_name": "På tv nå",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#0e1a2b",
