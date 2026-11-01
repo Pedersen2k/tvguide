@@ -177,17 +177,18 @@
     var title = lid === 'en' ? 'Engelsk fotball' : 'Norsk fotball';
     var fav = FAVORITT[lid] || '';
     var list = lg ? lg.matches.filter(function (m) {
-      return m[1] > t && m[0] < t + 3 * 86400 && m[2].split(' – ').indexOf(fav) >= 0;
+      return m[1] > t && m[0] < t + 3 * 86400;
     }) : [];
-    var pick = fav ? '<p class="note">Viser kamper for ' + esc(fav) + '.</p>' : '';
-    var empty = !lg ? 'Kampprogrammet er ikke lagt inn ennå.' : 'Ingen kamper for ' + fav + ' de neste tre dagene.';
+    var pick = fav ? '<p class="note">Kampene til ' + esc(fav) + ' er merket med gult.</p>' : '';
+    var empty = !lg ? 'Kampprogrammet er ikke lagt inn ennå.' : 'Ingen kamper de neste tre dagene.';
     var body = '<div class="ev one"><span>' + empty + '</span></div>';
     if (list.length) {
       var day = '';
       body = list.map(function (m) {
         var live = m[0] <= t && t < m[1];
+        var mine = fav && m[2].split(' – ').indexOf(fav) >= 0;
         var head = dateText(m[0]) !== day ? (day = dateText(m[0]), '<div class="day">' + esc(day) + '</div>') : '';
-        return head + '<div class="ev' + (live ? ' on' : '') + '"><b>' + hhmm(m[0]) + '</b><span>' + esc(m[2]) +
+        return head + '<div class="ev' + (mine ? ' main' : '') + (live ? ' on' : '') + '"><b>' + hhmm(m[0]) + '</b><span>' + esc(m[2]) +
           '<small>' + (live ? 'Pågår nå · ' : '') + esc(m[3] || '') + '</small></span></div>';
       }).join('');
     }
