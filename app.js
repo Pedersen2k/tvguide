@@ -66,21 +66,16 @@
     return guide.channels.some(function (c) { return c.demo; }) ? '<p class="note">Kanaler merket «eksempel» viser oppdiktede programmer.</p>' : '';
   }
 
-  function viewHome(t, flip) {
-    var p = parts(t);
-    var evening = p.hour >= 5 && p.hour < 17;
-    if (flip) evening = !evening;
-    var target = evening ? osloAt(t, 20, 0) : t;
+  // Forsiden viser alltid hva som går nå. Kveldsvalget ligger under «Se senere i kveld».
+  function viewHome(t) {
     var rows = guide.channels.map(function (c) {
-      return rowHtml(c, at(c, target), { progress: !evening, next: !evening, t: t });
+      return rowHtml(c, at(c, t), { progress: true, next: true, t: t });
     }).join('');
     return topbar(t) +
-      '<div class="head">' + (evening ? 'I kveld kl. 20.00' : 'Nå på tv') + '</div>' +
+      '<div class="head">Nå på tv</div>' +
       '<div class="rows">' + rows + '</div>' +
       '<div class="actions">' +
-      '<a class="btn solid" href="#tid" role="button" style="text-align:center;display:block">Se alt i kveld</a>' +
-      '<a class="btn" href="' + (flip ? '#hjem' : '#bytt') + '" role="button" style="text-align:center;display:block">' +
-      (evening ? 'Hva går akkurat nå?' : 'Hva går i kveld?') + '</a></div>' + demoNote();
+      '<a class="btn solid" href="#tid" role="button" style="text-align:center;display:block">Se senere i kveld</a></div>' + demoNote();
   }
 
   function viewTime(t) {
@@ -208,7 +203,7 @@
     else if (h.indexOf('kanal-') === 0) html = viewChannel(t, h.slice(6));
     else if (h === 'dag') html = viewDay(t);
     else if (h === 'fotball-no' || h === 'fotball-en') html = viewFootball(t, h.slice(8));
-    else html = viewHome(t, h === 'bytt');
+    else html = viewHome(t);
     setMenu(h);
     app.innerHTML = html;
   }
