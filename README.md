@@ -3,12 +3,12 @@
 Enkel tv-guide med store knapper og tydelig tekst. Mørk bakgrunn, skriften Atkinson Hyperlegible, og tre tekststørrelser.
 
 - **Forside (På tv nå):** alltid hva som går nå, med fremdriftslinje og hva som kommer etterpå.
-- **Se alt i kveld:** velg Nå, 19.00, 20.00, 21.00, 22.00 eller 23.00.
+- **Se senere i kveld:** velg Nå, 19.00, 20.00, 21.00, 22.00 eller 23.00.
 - **Trykk på en kanal:** hele kvelden for den kanalen, med programmet kl. 20.00 markert i gult.
 
 ## Fotball
 
-Øverst finnes en meny med **Tv-guide**, **Norsk fotball** og **Engelsk fotball**. Fotballsidene viser kampene de neste tre dagene, med pågående kamp markert.
+Øverst finnes en meny med **På tv nå**, **Hele dagen**, **Norsk fotball** og **Engelsk fotball**. Fotballsidene viser kampene de neste tre dagene, med pågående kamp markert.
 
 Det finnes ingen automatisk kilde for kampene ennå. Legg dem inn i `data/manual/football.json`. `tools/fetch_guide.py` lager `data/football.json` av filen:
 
