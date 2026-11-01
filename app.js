@@ -116,13 +116,26 @@
   }
 
   /* ---------- hele dagen ---------- */
+  // Valgte kanaler i «Hele dagen». Null betyr alle.
+  function chanSel() {
+    try { var v = JSON.parse(localStorage.getItem('tvguide-kanaler')); return Array.isArray(v) ? v : null; } catch (e) { return null; }
+  }
+  function setChanSel(list) {
+    try { if (list) localStorage.setItem('tvguide-kanaler', JSON.stringify(list)); else localStorage.removeItem('tvguide-kanaler'); } catch (e) {}
+  }
   // Alle programmer for valgt dag, per kanal. Programmene er hentet for i går, i dag og i morgen.
   function viewDay(t) {
+    var sel = chanSel();
+    var shown = guide.channels.filter(function (c) { return !sel || sel.indexOf(c.id) >= 0; });
+    var kanaler = guide.channels.map(function (c) {
+      var on = !sel || sel.indexOf(c.id) >= 0;
+      return '<button type="button" data-kan="' + c.id + '" aria-pressed="' + on + '" style="--c:' + c.color + '">' + esc(c.name) + '</button>';
+    }).join('');
     var from = osloAt(t + dayChoice * 86400, 0, 0), to = osloAt(t + (dayChoice + 1) * 86400, 0, 0);
     var chips = [[-1, 'I går'], [0, 'I dag'], [1, 'I morgen']].map(function (d) {
       return '<button type="button" data-day="' + d[0] + '" aria-pressed="' + (d[0] === dayChoice) + '">' + d[1] + '</button>';
     }).join('');
-    var sections = guide.channels.map(function (c) {
+    var sections = shown.map(function (c) {
       var list = c.programs.filter(function (p) { return p[0] >= from && p[0] < to; });
       var items = list.length ? list.map(function (p) {
         var on = dayChoice === 0 && p[0] <= t && t < p[1];
@@ -133,7 +146,9 @@
     }).join('');
     return topbar(t) + '<div class="head">Hele dagen</div>' +
       '<div class="chips chips3" role="group" aria-label="Velg dag">' + chips + '</div>' +
-      '<p class="note">' + esc(dateText(t + dayChoice * 86400)) + '</p>' + sections + demoNote();
+      '<div class="tabs kanaler" role="group" aria-label="Velg kanaler">' + kanaler + '</div>' +
+      '<p class="note">' + esc(dateText(t + dayChoice * 86400)) + '</p>' +
+      (shown.length ? sections : '<div class="ev one"><span>Velg minst én kanal over.</span></div>') + demoNote();
   }
 
   /* ---------- fotball ---------- */
@@ -202,6 +217,14 @@
     if (e.target.id === 'favLag') { setFav(e.target.dataset.lid, e.target.value); render(true); }
   });
   app.addEventListener('click', function (e) {
+    var kan = e.target.closest('[data-kan]');
+    if (kan) {
+      var sel = chanSel() || guide.channels.map(function (c) { return c.id; });
+      var id = kan.dataset.kan;
+      sel = sel.indexOf(id) >= 0 ? sel.filter(function (x) { return x !== id; }) : guide.channels.map(function (c) { return c.id; }).filter(function (x) { return sel.indexOf(x) >= 0 || x === id; });
+      setChanSel(sel.length === guide.channels.length ? null : sel);
+      render(true); return;
+    }
     var day = e.target.closest('[data-day]');
     if (day) { dayChoice = parseInt(day.dataset.day, 10); render(true); return; }
     var chip = e.target.closest('[data-slot]');
