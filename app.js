@@ -116,11 +116,30 @@
 
   /* ---------- fotball ---------- */
   // Kamper de neste tre dagene for én liga. Pågående kamp markeres.
+  // Lagene i en liga, hentet fra kampene («Hjemmelag – Bortelag»).
+  function teamsOf(lg) {
+    var seen = {};
+    lg.matches.forEach(function (m) { m[2].split(' – ').forEach(function (n) { seen[n.trim()] = true; }); });
+    return Object.keys(seen).sort(function (a, b) { return a.localeCompare(b, 'nb'); });
+  }
+  function getFav(lid) {
+    try { return localStorage.getItem('tvguide-fav-' + lid) || ''; } catch (e) { return ''; }
+  }
+  function setFav(lid, name) {
+    try { if (name) localStorage.setItem('tvguide-fav-' + lid, name); else localStorage.removeItem('tvguide-fav-' + lid); } catch (e) {}
+  }
   function viewFootball(t, lid) {
     var lg = football && football.leagues ? football.leagues.filter(function (l) { return l.id === lid; })[0] : null;
     var title = lid === 'en' ? 'Engelsk fotball' : 'Norsk fotball';
-    var list = lg ? lg.matches.filter(function (m) { return m[1] > t && m[0] < t + 3 * 86400; }) : [];
-    var body = '<div class="ev"><span>' + (lg ? 'Ingen kamper de neste tre dagene.' : 'Kampprogrammet er ikke lagt inn ennå.') + '</span></div>';
+    var fav = lg ? getFav(lid) : '';
+    var list = lg ? lg.matches.filter(function (m) {
+      return m[1] > t && m[0] < t + 3 * 86400 && (!fav || m[2].split(' – ').indexOf(fav) >= 0);
+    }) : [];
+    var pick = lg ? '<label class="pick"><span>Mitt lag</span><select id="favLag" data-lid="' + lid + '"><option value="">Alle kamper</option>' +
+      teamsOf(lg).map(function (n) { return '<option value="' + esc(n) + '"' + (n === fav ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
+      '</select></label>' : '';
+    var empty = !lg ? 'Kampprogrammet er ikke lagt inn ennå.' : fav ? 'Ingen kamper for ' + fav + ' de neste tre dagene.' : 'Ingen kamper de neste tre dagene.';
+    var body = '<div class="ev"><span>' + empty + '</span></div>';
     if (list.length) {
       var day = '';
       body = list.map(function (m) {
@@ -130,7 +149,7 @@
           '<small>' + (live ? 'Pågår nå · ' : '') + esc(m[3] || '') + '</small></span></div>';
       }).join('');
     }
-    return topbar(t) + '<div class="head">' + esc(title) + (lg && lg.name ? ' · ' + esc(lg.name) : '') + '</div>' +
+    return topbar(t) + '<div class="head">' + esc(title) + (lg && lg.name ? ' · ' + esc(lg.name) : '') + '</div>' + pick +
       '<div class="eve">' + body + '</div>';
   }
 
@@ -156,6 +175,9 @@
     app.innerHTML = html;
   }
 
+  app.addEventListener('change', function (e) {
+    if (e.target.id === 'favLag') { setFav(e.target.dataset.lid, e.target.value); render(true); }
+  });
   app.addEventListener('click', function (e) {
     var chip = e.target.closest('[data-slot]');
     if (chip) { slotChoice = chip.dataset.slot; render(true); return; }
