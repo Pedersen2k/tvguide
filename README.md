@@ -10,16 +10,14 @@ Enkel tv-guide med store knapper og tydelig tekst. Mørk bakgrunn, skriften Atki
 
 Øverst finnes en meny med **På tv nå**, **Hele dagen**, **Norsk fotball** og **Engelsk fotball**. Fotballsidene viser kampene de neste tre dagene, med pågående kamp markert.
 
-Eliteserien ligger i `data/manual/football.json`, hentet fra terminlisten på eliteserien.no. Premier League hentes fra football-data.org (gratis) når hemmeligheten `FOOTBALL_DATA_TOKEN` er satt i GitHub under Settings → Secrets and variables → Actions. Andre kamper legges inn i `data/manual/football.json`. `tools/fetch_guide.py` lager `data/football.json` av filen:
+Kampene hentes automatisk hver natt og hver morgen av `tools/fetch_guide.py`:
 
-```json
-{"leagues": [
-  {"id": "no", "name": "Eliteserien", "matches": [
-    ["2026-11-01T18:00:00+01:00", "2026-11-01T19:50:00+01:00", "Brann – Rosenborg", "TV 2"]
-  ]},
-  {"id": "en", "name": "Premier League", "matches": []}
-]}
-```
+- **Eliteserien:** kalenderabonnementet på eliteserien.no (`/terminliste/subscribe`).
+- **Premier League:** kampoppsettet på sportsidioten.no. Hvis hemmeligheten `FOOTBALL_DATA_TOKEN` er satt i GitHub (Settings → Secrets and variables → Actions), hentes også football-data.org.
+
+Kampene som er lagt inn for hånd i `data/manual/football.json` beholdes. Dubletter fjernes.
+
+**Merk:** NTFs vilkår (eliteserien.no) forbyr automatiserte systemer som sender meldinger til deres servere, og sportsidioten.no har ingen vilkår for bruk av innhold som jeg fant. Henting skjer én gang per kjøring, bare til personlig bruk.
 
 ## Kjøre lokalt
 

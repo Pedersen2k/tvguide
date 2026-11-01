@@ -141,6 +141,52 @@ def fetch_premier_league():
     return out
 
 
+def _get(url, headers=None):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8", errors="replace")
+
+
+def fetch_eliteserien_ics():
+    """Eliteserien fra kalenderabonnementet på eliteserien.no (terminlisten)."""
+    text = re.sub(r"\r?\n[ \t]", "", _get("https://www.eliteserien.no/terminliste/subscribe"))
+    out = []
+    for ev in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", text, re.S):
+        fields = {}
+        for line in ev.strip().split("\n"):
+            if ":" in line:
+                k, v = line.strip().split(":", 1)
+                fields[k.split(";")[0]] = (line.split(":", 1)[0], v)
+        title = re.sub(r"\s+-\s+", " – ", fields["SUMMARY"][1].strip())
+        def at(key):
+            raw = fields[key][1].strip()
+            return int(dt.datetime.strptime(raw[:15], "%Y%m%dT%H%M%S").replace(tzinfo=OSLO).timestamp())
+        out.append([at("DTSTART"), at("DTEND"), title, ""])
+    return out
+
+
+def fetch_sportsidioten_pl():
+    """Premier League-kampoppsettet på sportsidioten.no (kommende kamper, sesongen som er i gang)."""
+    today = dt.datetime.now(OSLO).date()
+    y = today.year if today.month >= 7 else today.year - 1
+    html = _get(f"https://www.sportsidioten.no/fotball/premier-league-{y}-{str(y + 1)[2:]}/")
+    text = re.sub(r"<script.*?</script>|<style.*?</style>", "", html, flags=re.S)
+    lines = [x.strip() for x in re.sub(r"<[^>]+>", "\n", text).split("\n") if x.strip()]
+    out = []
+    for k, x in enumerate(lines[:-1]):
+        m = re.fullmatch(r"(\d{2})\.(\d{2}) (\d{2}):(\d{2})", x)
+        title = lines[k + 1]
+        if not m or " – " not in title:
+            continue
+        if k + 2 < len(lines) and re.fullmatch(r"\d+–\d+", lines[k + 2]):
+            continue  # spilt kamp
+        d, mo, hh, mi = map(int, m.groups())
+        year = y if mo >= 7 else y + 1
+        start = dt.datetime(year, mo, d, hh, mi, tzinfo=OSLO)
+        out.append([int(start.timestamp()), int((start + dt.timedelta(hours=2)).timestamp()), title, ""])
+    return out
+
+
 def write_football():
     """Skriver data/football.json fra data/manual/football.json (kampene legges inn for hånd, se README.md)
     og henter Premier League fra football-data.org når hemmeligheten FOOTBALL_DATA_TOKEN er satt."""
@@ -151,13 +197,20 @@ def write_football():
             matches = [[int(dt.datetime.fromisoformat(s).timestamp()), int(dt.datetime.fromisoformat(e).timestamp()), t, ch]
                        for s, e, t, ch in lg.get("matches", [])]
             leagues.append({"id": lg["id"], "name": lg.get("name") or FOOTBALL_LEAGUES.get(lg["id"], ""), "matches": matches})
+    sources = {"no": [("Eliteserien", fetch_eliteserien_ics)],
+               "en": [("Premier League", fetch_premier_league), ("Premier League (sportsidioten)", fetch_sportsidioten_pl)]}
     for lg in leagues:
-        if lg["id"] == "en":
+        for name, fetch in sources.get(lg["id"], []):
             try:
-                lg["matches"] += fetch_premier_league()
-            except Exception as exc:  # feil i API skal ikke stoppe resten
-                print(f"Feil for Premier League: {exc}", file=sys.stderr)
-        lg["matches"].sort(key=lambda m: m[0])
+                lg["matches"] += fetch()
+            except Exception as exc:  # feil i én kilde skal ikke stoppe resten
+                print(f"Feil for {name}: {exc}", file=sys.stderr)
+        seen, unique = set(), []
+        for m in sorted(lg["matches"], key=lambda m: m[0]):
+            if (m[0], m[2]) not in seen:
+                seen.add((m[0], m[2]))
+                unique.append(m)
+        lg["matches"] = unique
     out = ROOT / "data" / "football.json"
     out.write_text(json.dumps({"updated": int(time.time()), "leagues": leagues}, ensure_ascii=False, separators=(",", ":")))
     print(f"Fotball: {sum(len(lg['matches']) for lg in leagues)} kamper. Skrev {out}")
