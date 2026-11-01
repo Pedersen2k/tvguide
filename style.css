@@ -58,7 +58,9 @@ button:focus-visible, a:focus-visible { outline: 4px solid #ffb703; outline-offs
 .ev small { display: block; font-size: .8rem; opacity: .85; margin-top: .15rem; }
 .ev.on { border-left: .35rem solid var(--gold); margin-left: -.9rem; padding-left: .55rem; }
 
-.menu { max-width: 36rem; margin: 0 auto; padding-top: .8rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .45rem; }
+.menu { max-width: 36rem; margin: 0 auto; padding-top: .8rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .45rem; }
+.head.chan { color: var(--c); margin-top: 1.2rem; }
+.chips3 { grid-template-columns: repeat(3, 1fr); }
 .menu a { display: grid; place-items: center; min-height: 3.4rem; padding: .3rem .4rem; text-align: center; font-weight: 700; font-size: .95rem; line-height: 1.1; background: #1d2c45; border: .15rem solid #34476a; border-radius: .8rem; }
 .menu a[aria-current="page"] { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
 .pick { display: flex; align-items: center; gap: .6rem; margin: .2rem 0 .8rem; font-weight: 700; }
@@ -71,3 +73,4 @@ button:focus-visible, a:focus-visible { outline: 4px solid #ffb703; outline-offs
 .sizes div { display: flex; gap: .5rem; }
 .sizes button { width: 3.2rem; height: 3.2rem; background: transparent; border: .12rem solid #8da2c4; border-radius: .7rem; font-weight: 700; display: grid; place-items: center; }
 .sizes button[aria-pressed="true"] { background: #fff; color: var(--bg); border-color: #fff; }
+.ev.one { grid-template-columns: 1fr; }

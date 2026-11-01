@@ -6,6 +6,7 @@
   var football = window.FOOTBALL || null;
   var lastKey = '';
   var slotChoice = null;
+  var dayChoice = 0; // -1 = i går, 0 = i dag, 1 = i morgen
 
   /* ---------- tid ---------- */
   function nowSec() { return Math.floor(Date.now() / 1000); }
@@ -108,10 +109,31 @@
       var cls = 'ev' + (p[0] <= main && main < p[1] ? ' main' : '') + (p[0] <= t && t < p[1] ? ' on' : '');
       var tag = (p[0] <= t && t < p[1]) ? '<small>Går nå</small>' : '';
       return '<div class="' + cls + '"><b>' + hhmm(p[0]) + '</b><span>' + esc(p[2]) + tag + '</span></div>';
-    }).join('') : '<div class="ev"><span>Programoversikten for denne kanalen er ikke tilgjengelig akkurat nå.</span></div>';
+    }).join('') : '<div class="ev one"><span>Programoversikten for denne kanalen er ikke tilgjengelig akkurat nå.</span></div>';
     return '<a class="back" href="#hjem" role="button">‹ Tilbake</a>' + topbar(t) +
       '<div class="tabs" id="tabs" role="group" aria-label="Velg kanal">' + tabs + '</div>' +
       '<div class="head">I kveld på ' + esc(ch.name) + '</div><div class="eve">' + body + '</div>' + demoNote();
+  }
+
+  /* ---------- hele dagen ---------- */
+  // Alle programmer for valgt dag, per kanal. Programmene er hentet for i går, i dag og i morgen.
+  function viewDay(t) {
+    var from = osloAt(t + dayChoice * 86400, 0, 0), to = osloAt(t + (dayChoice + 1) * 86400, 0, 0);
+    var chips = [[-1, 'I går'], [0, 'I dag'], [1, 'I morgen']].map(function (d) {
+      return '<button type="button" data-day="' + d[0] + '" aria-pressed="' + (d[0] === dayChoice) + '">' + d[1] + '</button>';
+    }).join('');
+    var sections = guide.channels.map(function (c) {
+      var list = c.programs.filter(function (p) { return p[0] >= from && p[0] < to; });
+      var items = list.length ? list.map(function (p) {
+        var on = dayChoice === 0 && p[0] <= t && t < p[1];
+        return '<div class="ev' + (on ? ' on' : '') + '"><b>' + hhmm(p[0]) + '</b><span>' + esc(p[2]) +
+          (on ? '<small>Går nå</small>' : '') + '</span></div>';
+      }).join('') : '<div class="ev one"><span>Ingen programmer lagt inn for denne dagen.</span></div>';
+      return '<div class="head chan" style="--c:' + c.color + '">' + esc(c.name) + '</div><div class="eve">' + items + '</div>';
+    }).join('');
+    return topbar(t) + '<div class="head">Hele dagen</div>' +
+      '<div class="chips chips3" role="group" aria-label="Velg dag">' + chips + '</div>' +
+      '<p class="note">' + esc(dateText(t + dayChoice * 86400)) + '</p>' + sections + demoNote();
   }
 
   /* ---------- fotball ---------- */
@@ -139,7 +161,7 @@
       teamsOf(lg).map(function (n) { return '<option value="' + esc(n) + '"' + (n === fav ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
       '</select></label>' : '';
     var empty = !lg ? 'Kampprogrammet er ikke lagt inn ennå.' : fav ? 'Ingen kamper for ' + fav + ' de neste tre dagene.' : 'Ingen kamper de neste tre dagene.';
-    var body = '<div class="ev"><span>' + empty + '</span></div>';
+    var body = '<div class="ev one"><span>' + empty + '</span></div>';
     if (list.length) {
       var day = '';
       body = list.map(function (m) {
@@ -155,7 +177,7 @@
 
   /* ---------- ruting og tegning ---------- */
   function setMenu(h) {
-    var section = h === 'fotball-no' || h === 'fotball-en' ? h : 'hjem';
+    var section = h === 'fotball-no' || h === 'fotball-en' || h === 'dag' ? h : 'hjem';
     document.querySelectorAll('#menu a').forEach(function (a) {
       if (a.dataset.nav === section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -163,12 +185,13 @@
   function render(force) {
     if (!guide) return;
     var t = nowSec(), h = location.hash.replace('#', '') || 'hjem';
-    var key = h + '|' + hhmm(t) + '|' + slotChoice + '|' + guide.updated + '|' + (football ? football.updated : 0);
+    var key = h + '|' + hhmm(t) + '|' + slotChoice + '|' + dayChoice + '|' + guide.updated + '|' + (football ? football.updated : 0);
     if (!force && key === lastKey) return;
     lastKey = key;
     var html;
     if (h === 'tid') html = viewTime(t);
     else if (h.indexOf('kanal-') === 0) html = viewChannel(t, h.slice(6));
+    else if (h === 'dag') html = viewDay(t);
     else if (h === 'fotball-no' || h === 'fotball-en') html = viewFootball(t, h.slice(8));
     else html = viewHome(t, h === 'bytt');
     setMenu(h);
@@ -179,6 +202,8 @@
     if (e.target.id === 'favLag') { setFav(e.target.dataset.lid, e.target.value); render(true); }
   });
   app.addEventListener('click', function (e) {
+    var day = e.target.closest('[data-day]');
+    if (day) { dayChoice = parseInt(day.dataset.day, 10); render(true); return; }
     var chip = e.target.closest('[data-slot]');
     if (chip) { slotChoice = chip.dataset.slot; render(true); return; }
     var tab = e.target.closest('[data-ch]');
