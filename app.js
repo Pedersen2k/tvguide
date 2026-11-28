@@ -217,6 +217,8 @@
     else if (h === 'fotball-no' || h === 'fotball-en') html = viewFootball(t, h.slice(8));
     else html = viewHome(t);
     setMenu(h);
+    var age = t - guide.updated;
+    if (age > 36 * 3600) html = '<div class="stale" role="alert">Programoversikten ble sist oppdatert for ' + Math.floor(age / 86400) + ' dager siden. Tidene kan være feil.</div>' + html;
     app.innerHTML = html;
   }
 
