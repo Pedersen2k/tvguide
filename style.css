@@ -80,3 +80,5 @@ a.head.chan { display: block; }
 .sizes button { width: 3.2rem; height: 3.2rem; background: transparent; border: .12rem solid #8da2c4; border-radius: .7rem; font-weight: 700; display: grid; place-items: center; }
 .sizes button[aria-pressed="true"] { background: #fff; color: var(--bg); border-color: #fff; }
 .ev.one { grid-template-columns: 1fr; }
+
+.stale { background: #ffd23f; color: #1a1a1a; font-weight: 700; font-size: 1.2rem; padding: .9rem 1rem; border-radius: .6rem; margin: .6rem 0; }
